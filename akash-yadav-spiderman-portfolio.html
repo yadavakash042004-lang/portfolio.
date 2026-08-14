@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Akash Yadav — Web-Slinging Video Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0A0C16;
+    --ink-2:#12152A;
+    --panel:#171A33;
+    --paper:#F4EFDD;
+    --web:#EDEAD8;
+    --red:#D31F2C;
+    --red-deep:#8F0F1B;
+    --blue:#1E3E9C;
+    --blue-light:#3C63D6;
+    --gold:#F2B33D;
+    --muted:#9296B4;
+    --line:rgba(244,239,221,0.12);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--ink);color:var(--paper);
+    font-family:'Inter',sans-serif;overflow-x:hidden;cursor:default;
+  }
+  ::selection{background:var(--red);color:#fff;}
+  a{color:inherit;text-decoration:none;}
+  .comic{font-family:'Bangers',cursive;letter-spacing:0.03em;}
+  .display{font-family:'Anton',sans-serif;text-transform:uppercase;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+
+  section{padding:110px 8vw;position:relative;z-index:1;}
+  @media(max-width:700px){section{padding:70px 6vw;}}
+
+  /* ---------- ANIMATED WEB BACKGROUND ---------- */
+  #web-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.14;}
+  .web-shot{
+    position:fixed;z-index:0;pointer-events:none;opacity:0;
+  }
+
+  /* halftone comic texture overlay */
+  .halftone{
+    position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.05;
+    background-image:radial-gradient(circle, var(--paper) 1px, transparent 1.4px);
+    background-size:5px 5px;
+  }
+
+  /* ---------- NAV ---------- */
+  header{
+    position:sticky;top:0;z-index:50;background:rgba(10,12,22,0.88);backdrop-filter:blur(8px);
+    border-bottom:2px solid var(--red);padding:16px 8vw;display:flex;justify-content:space-between;align-items:center;
+  }
+  .logo{display:flex;align-items:center;gap:10px;font-family:'Bangers',cursive;font-size:1.7rem;color:var(--red);letter-spacing:0.04em;}
+  .logo .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:tingle 1.4s infinite;}
+  @keyframes tingle{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.6);opacity:0.4;}}
+  nav{display:flex;gap:28px;font-family:'JetBrains Mono',monospace;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;}
+  nav a{color:var(--paper);opacity:0.7;position:relative;padding-bottom:3px;transition:opacity .2s,color .2s;}
+  nav a:hover{opacity:1;color:var(--gold);}
+  nav a::after{content:"";position:absolute;left:0;bottom:0;width:0;height:2px;background:var(--red);transition:width .3s ease;}
+  nav a:hover::after{width:100%;}
+  @media(max-width:760px){nav{display:none;}}
+
+  /* ---------- HERO ---------- */
+  .hero{min-height:92vh;display:flex;flex-direction:column;justify-content:center;position:relative;}
+  .hero-tag{
+    font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--gold);letter-spacing:0.18em;
+    text-transform:uppercase;margin-bottom:20px;display:flex;align-items:center;gap:12px;
+    opacity:0;animation:fadeUp .8s ease .1s forwards;
+  }
+  .hero-tag::before{content:"";width:24px;height:1px;background:var(--gold);}
+  .hero h1{
+    font-family:'Anton',sans-serif;text-transform:uppercase;
+    font-size:clamp(3rem,9.5vw,7.6rem);line-height:0.92;
+    opacity:0;animation:fadeUp .9s ease .25s forwards;
+  }
+  .hero h1 .swing{
+    color:var(--red);
+    display:inline-block;
+    text-shadow:3px 3px 0 var(--blue);
+  }
+  .hero-sub{
+    margin-top:28px;max-width:56ch;font-size:1.15rem;line-height:1.7;color:#D6D3C4;
+    opacity:0;animation:fadeUp .9s ease .45s forwards;
+  }
+  @keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+
+  .hero-stats{
+    margin-top:50px;display:flex;gap:0;flex-wrap:wrap;
+    opacity:0;animation:fadeUp .9s ease .65s forwards;
+  }
+  .hero-stats div{padding:18px 32px 0 0;margin-right:32px;border-top:2px solid var(--line);position:relative;}
+  .hero-stats div::before{
+    content:"";position:absolute;top:-2px;left:0;width:0;height:2px;background:var(--red);
+    animation:growLine 1.2s ease 1.1s forwards;
+  }
+  .hero-stats div:nth-child(2)::before{animation-delay:1.25s;}
+  .hero-stats div:nth-child(3)::before{animation-delay:1.4s;}
+  .hero-stats div:nth-child(4)::before{animation-delay:1.55s;}
+  @keyframes growLine{to{width:100%;}}
+  .hero-stats .n{font-family:'Bangers',cursive;font-size:2.3rem;color:var(--paper);display:block;}
+  .hero-stats .l{font-family:'JetBrains Mono',monospace;font-size:0.64rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;}
+
+  /* corner web decorations */
+  .corner-web{position:absolute;width:220px;height:220px;opacity:0.5;pointer-events:none;}
+  .corner-web.tr{top:0;right:0;}
+  .corner-web.bl{bottom:0;left:0;transform:rotate(180deg);}
+
+  /* ---------- SECTION HEADS ---------- */
+  .sec-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:52px;flex-wrap:wrap;gap:16px;border-bottom:1px solid var(--line);padding-bottom:18px;}
+  .sec-head .tagnum{font-family:'JetBrains Mono',monospace;color:var(--red);font-size:0.8rem;text-transform:uppercase;letter-spacing:0.1em;}
+  .sec-head h2{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:clamp(2rem,4.5vw,3.2rem);margin-top:6px;}
+
+  /* ---------- ABOUT (comic panel) ---------- */
+  .about-grid{display:grid;grid-template-columns:1.15fr 0.85fr;gap:60px;align-items:start;}
+  @media(max-width:760px){.about-grid{grid-template-columns:1fr;}}
+  .about-grid p{font-size:1.08rem;line-height:1.85;color:#D2CFC0;margin-bottom:18px;}
+  .speech{
+    position:relative;background:var(--paper);color:var(--ink);border-radius:18px;padding:26px 28px;
+    font-family:'Bangers',cursive;font-size:1.3rem;line-height:1.4;letter-spacing:0.01em;
+    box-shadow:0 10px 0 rgba(0,0,0,0.25);
+  }
+  .speech::after{
+    content:"";position:absolute;bottom:-18px;left:40px;
+    border-width:18px 14px 0 0;border-style:solid;border-color:var(--paper) transparent transparent transparent;
+  }
+  .about-card{background:var(--panel);border:2px solid var(--line);padding:26px;margin-top:30px;position:relative;}
+  .about-card::before{content:"FILE";position:absolute;top:-11px;left:20px;background:var(--red);color:#fff;font-family:'JetBrains Mono',monospace;font-size:0.62rem;padding:3px 10px;letter-spacing:0.1em;}
+  .about-card .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px dashed var(--line);font-family:'JetBrains Mono',monospace;font-size:0.8rem;}
+  .about-card .row:last-child{border-bottom:none;}
+  .about-card .k{color:var(--muted);}
+  .about-card .v{color:var(--paper);text-align:right;}
+
+  /* ---------- SKILLS (spidey-sense grid) ---------- */
+  .skill-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;}
+  .skill-card{
+    background:var(--panel);border:1px solid var(--line);padding:24px;position:relative;overflow:hidden;
+    transition:transform .3s ease, border-color .3s ease;
+  }
+  .skill-card::before{
+    content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 20%, rgba(211,31,44,0.18), transparent 60%);
+    opacity:0;transition:opacity .3s;
+  }
+  .skill-card:hover{transform:translateY(-6px);border-color:var(--red);}
+  .skill-card:hover::before{opacity:1;}
+  .skill-card .ic{width:34px;height:34px;margin-bottom:14px;color:var(--gold);}
+  .skill-card h3{font-family:'Anton',sans-serif;font-size:1.05rem;text-transform:uppercase;margin-bottom:6px;}
+  .skill-card p{font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--muted);}
+
+  /* ---------- ACHIEVEMENTS (comic burst stats) ---------- */
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--line);border:2px solid var(--line);}
+  @media(max-width:760px){.stat-grid{grid-template-columns:repeat(2,1fr);}}
+  .stat-card{background:var(--ink-2);padding:34px 24px;text-align:center;position:relative;}
+  .stat-card .big{font-family:'Bangers',cursive;font-size:clamp(2.4rem,4.4vw,3.4rem);color:var(--red);text-shadow:2px 2px 0 var(--blue);}
+  .stat-card .cap{margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;line-height:1.5;}
+
+  /* ---------- EXPERIENCE TIMELINE (web-line) ---------- */
+  .timeline{position:relative;padding-left:38px;}
+  .timeline::before{
+    content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;
+    background:repeating-linear-gradient(180deg,var(--red) 0 6px,transparent 6px 12px);
+  }
+  .t-item{position:relative;padding-bottom:8px;}
+  .t-item::before{content:"";position:absolute;left:-38px;top:4px;width:13px;height:13px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px rgba(211,31,44,0.2);}
+  .t-item .role{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:1.6rem;}
+  .t-item .yrs{font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--gold);margin:6px 0 14px;display:block;}
+  .t-item ul{list-style:none;}
+  .t-item li{position:relative;padding-left:20px;margin-bottom:10px;color:#D2CFC0;font-size:0.98rem;line-height:1.6;}
+  .t-item li::before{content:"→";position:absolute;left:0;color:var(--blue-light);}
+
+  /* ---------- SERVICES (comic panels) ---------- */
+  .service-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;}
+  .service-card{
+    background:var(--panel);border:1px solid var(--line);padding:28px 24px;position:relative;
+    transition:transform .3s ease,border-color .3s;
+  }
+  .service-card:hover{transform:rotate(-1deg) translateY(-4px);border-color:var(--blue-light);}
+  .service-card .idx{font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--red);}
+  .service-card h3{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:1.25rem;margin-top:10px;}
+
+  /* ---------- CONTACT ---------- */
+  .contact{background:var(--red);color:var(--ink);position:relative;overflow:hidden;}
+  .contact::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 88% 12%, rgba(10,12,22,0.25), transparent 55%);}
+  .contact h2{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:clamp(2.4rem,7vw,5.4rem);line-height:0.94;position:relative;}
+  .contact-sub{font-family:'JetBrains Mono',monospace;margin-top:18px;font-size:0.9rem;max-width:44ch;position:relative;}
+  .contact-links{margin-top:42px;display:flex;gap:16px;flex-wrap:wrap;position:relative;}
+  .contact-links a{
+    border:2px solid var(--ink);padding:13px 24px;font-family:'JetBrains Mono',monospace;
+    font-size:0.78rem;letter-spacing:0.08em;text-transform:uppercase;transition:background .2s,color .2s;
+  }
+  .contact-links a:hover{background:var(--ink);color:var(--red);}
+
+  footer{padding:24px 8vw;font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--muted);
+    display:flex;justify-content:space-between;border-top:1px solid var(--line);flex-wrap:wrap;gap:10px;}
+
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease;}
+  .reveal.in{opacity:1;transform:translateY(0);}
+
+  @media(prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important;}}
+</style>
+</head>
+<body>
+
+<div class="halftone"></div>
+<svg id="web-canvas" viewBox="0 0 1600 1400" preserveAspectRatio="xMidYMid slice">
+  <g stroke="#F4EFDD" stroke-width="1" fill="none">
+    <g transform="translate(1550,-40)">
+      <line x1="0" y1="0" x2="-1500" y2="300"/><line x1="0" y1="0" x2="-1300" y2="700"/>
+      <line x1="0" y1="0" x2="-1000" y2="1100"/><line x1="0" y1="0" x2="-600" y2="1400"/>
+      <line x1="0" y1="0" x2="-150" y2="1550"/><line x1="0" y1="0" x2="200" y2="1600"/>
+      <circle cx="0" cy="0" r="120"/><circle cx="0" cy="0" r="280"/><circle cx="0" cy="0" r="480"/>
+      <circle cx="0" cy="0" r="720"/><circle cx="0" cy="0" r="1000"/><circle cx="0" cy="0" r="1350"/>
+    </g>
+    <g transform="translate(40,1440)">
+      <line x1="0" y1="0" x2="1200" y2="-250"/><line x1="0" y1="0" x2="900" y2="-600"/>
+      <line x1="0" y1="0" x2="500" y2="-950"/><line x1="0" y1="0" x2="150" y2="-1250"/>
+      <circle cx="0" cy="0" r="200"/><circle cx="0" cy="0" r="450"/><circle cx="0" cy="0" r="750"/><circle cx="0" cy="0" r="1050"/>
+    </g>
+  </g>
+</svg>
+
+<header>
+  <div class="logo"><span class="dot"></span>AKASH YADAV</div>
+  <nav>
+    <a href="#about">About</a>
+    <a href="#skills">Skills</a>
+    <a href="#achievements">Achievements</a>
+    <a href="#experience">Experience</a>
+    <a href="#services">Services</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <svg class="corner-web tr" viewBox="0 0 220 220"><g stroke="#D31F2C" stroke-width="1" fill="none" opacity="0.5">
+    <path d="M220,0 L0,0 M220,0 L150,220 M220,0 L60,180 M220,0 L200,220"/>
+    <path d="M210,10 Q170,50 150,220 M195,25 Q140,70 60,180 M180,40 Q120,90 0,60"/>
+  </g></svg>
+  <div class="hero-tag">● Spidey-Sense Active — Video Editor / Storyteller</div>
+  <h1>CUTTING STORIES<br>WITH A <span class="swing">WEB-SLINGER'S</span><br>INSTINCT.</h1>
+  <p class="hero-sub">I'm Akash Yadav, a Video Editor and Journalism Graduate from India. I specialize in cinematic reels, political news edits, documentaries, and sports highlights — editing that swings between sharp storytelling and split-second pacing, built to hold attention frame by frame.</p>
+  <div class="hero-stats">
+    <div><span class="n">50M+</span><span class="l">Total Views Generated</span></div>
+    <div><span class="n">100+</span><span class="l">Videos Edited</span></div>
+    <div><span class="n">1 YR</span><span class="l">Pro Experience</span></div>
+    <div><span class="n">2026</span><span class="l">Journalism Graduate</span></div>
+  </div>
+</section>
+
+<section id="about">
+  <div class="sec-head reveal">
+    <div><div class="tagnum">ISSUE #01 — ORIGIN</div><h2>About Me</h2></div>
+  </div>
+  <div class="about-grid reveal">
+    <div>
+      <div class="speech">"Every great edit needs the same thing every great swing needs — perfect timing."</div>
+      <p style="margin-top:28px;">I'm Akash Yadav, a Video Editor and Journalism Graduate from India. I specialize in creating cinematic reels, political news edits, documentaries, and sports highlights. My editing style combines strong storytelling, smooth pacing, and engaging visuals to create content that captures attention.</p>
+    </div>
+    <div class="about-card mono">
+      <div class="row"><span class="k">Name</span><span class="v">Akash Yadav</span></div>
+      <div class="row"><span class="k">Role</span><span class="v">Video Editor</span></div>
+      <div class="row"><span class="k">Based In</span><span class="v">India</span></div>
+      <div class="row"><span class="k">Education</span><span class="v">B.A. Journalism &amp; Mass Comm.</span></div>
+      <div class="row"><span class="k">Graduation</span><span class="v">2026</span></div>
+      <div class="row"><span class="k">Status</span><span class="v">Open to work</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="skills">
+  <div class="sec-head reveal">
+    <div><div class="tagnum">ISSUE #02 — POWERS</div><h2>Skills</h2></div>
+  </div>
+  <div class="skill-grid reveal">
+    <div class="skill-card"><h3>Adobe Premiere Pro</h3><p>PRIMARY EDITING SUITE</p></div>
+    <div class="skill-card"><h3>After Effects</h3><p>MOTION &amp; VFX — INTERMEDIATE</p></div>
+    <div class="skill-card"><h3>Storytelling &amp; Editing</h3><p>NARRATIVE STRUCTURE</p></div>
+    <div class="skill-card"><h3>Motion Graphics</h3><p>TITLES &amp; LOWER THIRDS</p></div>
+    <div class="skill-card"><h3>Subtitle Animation</h3><p>CAPTIONS &amp; TYPE MOTION</p></div>
+    <div class="skill-card"><h3>Short-Form &amp; YouTube</h3><p>REELS, SHORTS &amp; LONG-FORM</p></div>
+  </div>
+</section>
+
+<section id="achievements">
+  <div class="sec-head reveal">
+    <div><div class="tagnum">ISSUE #03 — TRACK RECORD</div><h2>Achievements</h2></div>
+  </div>
+  <div class="stat-grid reveal">
+    <div class="stat-card"><div class="big">50M+</div><div class="cap">Total views generated<br>through edited content</div></div>
+    <div class="stat-card"><div class="big">100+</div><div class="cap">Videos edited across<br>multiple niches</div></div>
+    <div class="stat-card"><div class="big">3+</div><div class="cap">Political news, documentaries<br>&amp; viral reels</div></div>
+    <div class="stat-card"><div class="big">2026</div><div class="cap">B.A. Journalism &amp;<br>Mass Communication</div></div>
+  </div>
+</section>
+
+<section id="experience">
+  <div class="sec-head reveal">
+    <div><div class="tagnum">ISSUE #04 — MISSIONS LOGGED</div><h2>Work Experience</h2></div>
+  </div>
+  <div class="timeline reveal">
+    <div class="t-item">
+      <div class="role">Video Editor</div>
+      <span class="yrs">1 Year Experience</span>
+      <ul>
+        <li>Edited short-form content for digital news and social media platforms</li>
+        <li>Produced cinematic Instagram Reels and YouTube Shorts</li>
+        <li>Created sports highlight videos with dynamic pacing</li>
+        <li>Contributed to documentary and event video productions</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="services">
+  <div class="sec-head reveal">
+    <div><div class="tagnum">ISSUE #05 — SERVICES</div><h2>What I Offer</h2></div>
+  </div>
+  <div class="service-grid reveal">
+    <div class="service-card"><div class="idx">01</div><h3>Short Form Reels</h3></div>
+    <div class="service-card"><div class="idx">02</div><h3>YouTube Editing</h3></div>
+    <div class="service-card"><div class="idx">03</div><h3>Political News Editing</h3></div>
+    <div class="service-card"><div class="idx">04</div><h3>Documentary Editing</h3></div>
+    <div class="service-card"><div class="idx">05</div><h3>Sports Highlights</h3></div>
+    <div class="service-card"><div class="idx">06</div><h3>Motion Graphics</h3></div>
+    <div class="service-card"><div class="idx">07</div><h3>Subtitle Animation</h3></div>
+  </div>
+</section>
+
+<section id="contact" class="contact">
+  <h2>Your Story Needs<br>A Web-Slinger.</h2>
+  <p class="contact-sub">Open for freelance edits, newsroom collabs &amp; long-term projects. Send a signal — I'll swing by fast.</p>
+  <div class="contact-links">
+    <a href="mailto:yadavakash042004@gmail.com">Email Me</a>
+    <a href="https://www.instagram.com/aakashh_043" target="_blank" rel="noopener">Instagram</a>
+  </div>
+</section>
+
+<footer>
+  <span>© 2026 — AKASH YADAV</span>
+  <span>VIDEO EDITOR &amp; STORYTELLER</span>
+</footer>
+
+<script>
+  const reveals = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('in'); });
+  },{threshold:0.12});
+  reveals.forEach(r=>io.observe(r));
+
+  window.addEventListener('scroll', ()=>{
+    const y = window.scrollY;
+    document.getElementById('web-canvas').style.transform = `translateY(${y*0.05}px)`;
+  });
+</script>
+
+</body>
+</html>
